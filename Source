@@ -1,0 +1,108 @@
+
+# ============================================
+# IT Administration Toolkit
+# Basic Windows System and Network Diagnostics
+# Author: Mark Knott
+# ============================================
+
+# Create a timestamp for the report
+$Date = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
+
+# Set report file location
+$ReportPath = "$env:USERPROFILE\Desktop\IT_Diagnostic_Report_$Date.txt"
+
+# Start collecting diagnostic information
+$Report = @()
+
+$Report += "============================================"
+$Report += "       IT ADMINISTRATION TOOLKIT"
+$Report += "       System and Network Diagnostics"
+$Report += "============================================"
+$Report += "Report Generated: $(Get-Date)"
+$Report += ""
+
+# --------------------------------------------
+# 1. Operating System Information
+# --------------------------------------------
+
+$Report += "1. OPERATING SYSTEM INFORMATION"
+$Report += "--------------------------------------------"
+
+$OS = Get-CimInstance Win32_OperatingSystem
+
+$Report += "Operating System: $($OS.Caption)"
+$Report += "Version: $($OS.Version)"
+$Report += "Build Number: $($OS.BuildNumber)"
+$Report += "Last Boot: $($OS.LastBootUpTime)"
+$Report += ""
+
+# --------------------------------------------
+# 2. Network Configuration
+# --------------------------------------------
+
+$Report += "2. NETWORK CONFIGURATION"
+$Report += "--------------------------------------------"
+
+$Network = Get-NetIPConfiguration
+
+foreach ($Adapter in $Network) {
+    $Report += "Interface: $($Adapter.InterfaceAlias)"
+    $Report += "IPv4 Address: $($Adapter.IPv4Address.IPAddress -join ', ')"
+    $Report += "Default Gateway: $($Adapter.IPv4DefaultGateway.NextHop)"
+    $Report += ""
+}
+
+# --------------------------------------------
+# 3. Internet Connectivity Test
+# --------------------------------------------
+
+$Report += "3. INTERNET CONNECTIVITY TEST"
+$Report += "--------------------------------------------"
+
+$Connection = Test-Connection -ComputerName "8.8.8.8" -Count 2 -Quiet
+
+if ($Connection) {
+    $Report += "Connectivity Test: SUCCESS"
+    $Report += "A response was received from 8.8.8.8."
+}
+else {
+    $Report += "Connectivity Test: FAILED"
+    $Report += "No response was received from 8.8.8.8."
+}
+
+$Report += ""
+
+# --------------------------------------------
+# 4. DNS Resolution Test
+# --------------------------------------------
+
+$Report += "4. DNS RESOLUTION TEST"
+$Report += "--------------------------------------------"
+
+try {
+    $DNS = Resolve-DnsName -Name "google.com" -ErrorAction Stop
+
+    $Report += "DNS Resolution: SUCCESS"
+    $Report += "Domain: google.com"
+    $Report += "Resolved Address: $($DNS[0].IPAddress)"
+}
+catch {
+    $Report += "DNS Resolution: FAILED"
+    $Report += "Unable to resolve google.com."
+}
+
+$Report += ""
+
+# --------------------------------------------
+# 5. Save Diagnostic Report
+# --------------------------------------------
+
+$Report += "============================================"
+$Report += "       END OF DIAGNOSTIC REPORT"
+$Report += "============================================"
+
+$Report | Out-File -FilePath $ReportPath -Encoding utf8
+
+Write-Host ""
+Write-Host "Diagnostic scan completed!" -ForegroundColor Green
+Write-Host "Report saved to: $ReportPath" -ForegroundColor Cyan
